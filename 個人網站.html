@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人作品集</title>
+
+<style>
+:root {
+    --bg: #f4f6f8;
+    --card: white;
+    --text: #222;
+    --primary: #4f46e5;
+}
+
+body.dark {
+    --bg: #111;
+    --card: #1e1e1e;
+    --text: #eee;
+}
+
+* {
+    box-sizing: border-box;
+    font-family: "Segoe UI", Arial;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* Header */
+header {
+    text-align: center;
+    padding: 30px 20px;
+}
+
+.avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: contain;
+    border: 4px solid var(--primary);
+    background: #ccc;
+}
+
+.name {
+    font-size: 26px;
+    margin: 10px 0;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    background: var(--primary);
+    color: white;
+}
+
+/* Main */
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+
+/* 🎨 調色盤 */
+.color-panel {
+    display: none;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.color-panel label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.edit-mode .color-panel {
+    display: flex;
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.work {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    position: relative;
+}
+
+.work img {
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
+    background: #00000010;
+    border-radius: 10px;
+}
+
+.work h3 {
+    margin: 10px 0 5px;
+}
+
+.work p {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.delete {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: crimson;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: none;
+}
+
+.edit-mode .delete {
+    display: block;
+}
+
+.add-panel {
+    margin: 20px 0;
+    display: none;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.edit-mode .add-panel {
+    display: flex;
+}
+
+/* RWD */
+@media (max-width: 480px) {
+    .name {
+        font-size: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <img id="avatar" class="avatar">
+    <div class="name" id="name">你的名字</div>
+
+    <div class="controls">
+        <button onclick="toggleEdit()">編輯 / 展示</button>
+        <button onclick="toggleDark()">暗黑模式</button>
+        <button onclick="editName()">改名稱</button>
+        <button onclick="changeAvatar()">換頭像</button>
+    </div>
+
+    <input type="file" id="avatarInput" hidden>
+</header>
+
+<main>
+
+<!-- 🎨 調色盤 -->
+<div class="color-panel">
+    <label>主色 <input type="color" id="primaryColor"></label>
+    <label>背景 <input type="color" id="bgColor"></label>
+    <label>卡片 <input type="color" id="cardColor"></label>
+</div>
+
+<div class="add-panel">
+    <input type="file" id="imgInput">
+    <input type="text" id="titleInput" placeholder="作品標題">
+    <input type="text" id="descInput" placeholder="作品描述">
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+</main>
+
+<script>
+/* ====== 狀態 ====== */
+let editMode = false;
+
+let profile = JSON.parse(localStorage.getItem("profile")) || {
+    name: "你的名字",
+    avatar: ""
+};
+
+let works = JSON.parse(localStorage.getItem("works")) || [];
+
+/* ====== 顏色 ====== */
+let colors = JSON.parse(localStorage.getItem("colors")) || {
+    primary: "#4f46e5",
+    bg: "#f4f6f8",
+    card: "#ffffff"
+};
+
+function applyColors() {
+    document.documentElement.style.setProperty("--primary", colors.primary);
+    document.documentElement.style.setProperty("--bg", colors.bg);
+    document.documentElement.style.setProperty("--card", colors.card);
+}
+
+applyColors();
+
+/* 初始化 */
+name.innerText = profile.name;
+avatar.src = profile.avatar || "https://via.placeholder.com/200";
+primaryColor.value = colors.primary;
+bgColor.value = colors.bg;
+cardColor.value = colors.card;
+
+/* ====== 編輯模式 ====== */
+function toggleEdit() {
+    editMode = !editMode;
+    document.body.classList.toggle("edit-mode", editMode);
+}
+
+/* ====== 暗黑模式 ====== */
+function toggleDark() {
+    document.body.classList.toggle("dark");
+    localStorage.setItem("dark", document.body.classList.contains("dark"));
+}
+
+if (localStorage.getItem("dark") === "true") {
+    document.body.classList.add("dark");
+}
+
+/* ====== 名稱 ====== */
+function editName() {
+    if (!editMode) return;
+    const n = prompt("新名稱", profile.name);
+    if (n) {
+        profile.name = n;
+        saveProfile();
+    }
+}
+
+/* ====== 頭像 ====== */
+function changeAvatar() {
+    if (!editMode) return;
+    avatarInput.click();
+}
+
+avatarInput.onchange = e => {
+    const r = new FileReader();
+    r.onload = () => {
+        profile.avatar = r.result;
+        saveProfile();
+    };
+    r.readAsDataURL(e.target.files[0]);
+};
+
+/* ====== 新增作品 ====== */
+imgInput.onchange = e => {
+    if (!editMode) return;
+    const r = new FileReader();
+    r.onload = () => {
+        works.push({
+            img: r.result,
+            title: titleInput.value,
+            desc: descInput.value
+        });
+        saveWorks();
+        titleInput.value = descInput.value = "";
+    };
+    r.readAsDataURL(e.target.files[0]);
+};
+
+/* ====== 刪除 ====== */
+function del(i) {
+    if (confirm("刪除作品？")) {
+        works.splice(i, 1);
+        saveWorks();
+    }
+}
+
+/* ====== 調色盤 ====== */
+primaryColor.oninput = e => {
+    colors.primary = e.target.value;
+    applyColors(); saveColors();
+};
+bgColor.oninput = e => {
+    colors.bg = e.target.value;
+    applyColors(); saveColors();
+};
+cardColor.oninput = e => {
+    colors.card = e.target.value;
+    applyColors(); saveColors();
+};
+
+function saveColors() {
+    localStorage.setItem("colors", JSON.stringify(colors));
+}
+
+/* ====== 儲存 ====== */
+function saveProfile() {
+    localStorage.setItem("profile", JSON.stringify(profile));
+    name.innerText = profile.name;
+    avatar.src = profile.avatar;
+}
+
+function saveWorks() {
+    localStorage.setItem("works", JSON.stringify(works));
+    render();
+}
+
+/* ====== 渲染 ====== */
+function render() {
+    gallery.innerHTML = "";
+    works.forEach((w, i) => {
+        gallery.innerHTML += `
+        <div class="work">
+            <img src="${w.img}">
+            <h3>${w.title}</h3>
+            <p>${w.desc}</p>
+            <button class="delete" onclick="del(${i})">×</button>
+        </div>`;
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
